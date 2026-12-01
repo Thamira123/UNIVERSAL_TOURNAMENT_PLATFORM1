@@ -1,9 +1,9 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 const proxy = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
   ? clerkMiddleware()
-  : (_request: NextRequest) => NextResponse.next();
+  : () => NextResponse.next();
 
 export default proxy;
 

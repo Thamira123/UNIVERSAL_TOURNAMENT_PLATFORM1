@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ErrorMessage, LoadingPanel } from "@/components/app-shell";
 import { api, clearAccessToken, getAccessToken } from "@/lib/api";
 import { useRouter } from "next/navigation";
@@ -28,29 +28,51 @@ export default function AdminPage() {
   const [editStartDate, setEditStartDate] = useState("");
   const [editVenue, setEditVenue] = useState("");
 
-  async function load() {
+  const fetchWorkspace = useCallback(async () => {
+    const [users, requests, organizations, tournaments] = await Promise.all([
+      api<UserRecord[]>("/admin/users"),
+      api<RequestRecord[]>("/admin/tournament-requests"),
+      api<OrganizationRecord[]>("/admin/organizations"),
+      api<TournamentRecord[]>("/admin/tournaments"),
+    ]);
+    return { users, requests, organizations, tournaments };
+  }, []);
+
+  const applyWorkspace = useCallback((workspace: Awaited<ReturnType<typeof fetchWorkspace>>) => {
+    setUsers(workspace.users);
+    setRequests(workspace.requests);
+    setOrganizations(workspace.organizations);
+    setTournaments(workspace.tournaments);
+  }, []);
+
+  const handleLoadError = useCallback((cause: unknown) => {
+    setError(cause instanceof Error ? cause.message : "Could not load the admin workspace.");
+    if (!getAccessToken()) router.replace("/login");
+  }, [router]);
+
+  const load = useCallback(async () => {
     setError("");
     try {
-      const [allUsers, allRequests, allOrganizations, allTournaments] = await Promise.all([
-        api<UserRecord[]>("/admin/users"),
-        api<RequestRecord[]>("/admin/tournament-requests"),
-        api<OrganizationRecord[]>("/admin/organizations"),
-        api<TournamentRecord[]>("/admin/tournaments"),
-      ]);
-      setUsers(allUsers);
-      setRequests(allRequests);
-      setOrganizations(allOrganizations);
-      setTournaments(allTournaments);
+      applyWorkspace(await fetchWorkspace());
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Could not load the admin workspace.";
-      setError(message);
-      if (!getAccessToken()) router.replace("/login");
+      handleLoadError(cause);
     } finally {
       setLoading(false);
     }
-  }
+  }, [applyWorkspace, fetchWorkspace, handleLoadError]);
 
-  useEffect(() => { if (!getAccessToken()) router.replace("/login"); else void load(); }, [router]);
+  useEffect(() => {
+    if (!getAccessToken()) {
+      router.replace("/login");
+      return;
+    }
+    let active = true;
+    void fetchWorkspace()
+      .then((workspace) => { if (active) applyWorkspace(workspace); })
+      .catch((cause: unknown) => { if (active) handleLoadError(cause); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [applyWorkspace, fetchWorkspace, handleLoadError, router]);
 
   async function reviewRequest(id: string, action: "approve" | "reject") {
     setBusyId(id);
