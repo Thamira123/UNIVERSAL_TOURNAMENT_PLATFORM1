@@ -8,6 +8,10 @@ import { api } from "@/lib/api";
 type SportEvent = { event: { id: string; name: string; category: string; description?: string; status: string }; tournament: { id: string; name: string; status: string; startDate?: string }; stages: { id: string; name: string; format: string; order: number }[] };
 type SportResponse = { sport: { key: string; name: string }; events: SportEvent[] };
 type SportTournament = { id: string; name: string; status: string; startDate?: string; endDate?: string; description?: string; format?: string; teamCount?: number; venue?: string; category?: string; gender?: string; ageGroup?: string; organization?: { id: string; name: string } | null; eventCount: number };
+type TournamentLoadState =
+  | { sportKey: string; reload: number; status: "success"; tournaments: SportTournament[] }
+  | { sportKey: string; reload: number; status: "error"; error: string }
+  | { sportKey: string; reload: number; status: "loading" };
 
 const sportGuides = {
   cricket: {
@@ -31,10 +35,14 @@ export default function SportPage() {
   const [data, setData] = useState<SportResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [tournaments, setTournaments] = useState<SportTournament[]>([]);
-  const [tournamentsLoading, setTournamentsLoading] = useState(true);
-  const [tournamentsError, setTournamentsError] = useState("");
+  const [tournamentState, setTournamentState] = useState<TournamentLoadState>({ sportKey: "", reload: -1, status: "loading" });
   const [tournamentReload, setTournamentReload] = useState(0);
+  const currentTournamentState = tournamentState.sportKey === sportKey && tournamentState.reload === tournamentReload
+    ? tournamentState
+    : { sportKey, reload: tournamentReload, status: "loading" as const };
+  const tournaments = currentTournamentState.status === "success" ? currentTournamentState.tournaments : [];
+  const tournamentsLoading = currentTournamentState.status === "loading";
+  const tournamentsError = currentTournamentState.status === "error" ? currentTournamentState.error : "";
   const events = useMemo(() => data?.events ?? [], [data]);
 
   useEffect(() => {
@@ -47,9 +55,9 @@ export default function SportPage() {
   useEffect(() => {
     if (!guide) return;
     let active = true;
-    setTournamentsLoading(true);
-    setTournamentsError("");
-    api<SportTournament[]>(`/sports/${sportKey}/tournaments`).then((result) => { if (active) setTournaments(result); }).catch((reason: Error) => { if (active) setTournamentsError(reason.message); }).finally(() => { if (active) setTournamentsLoading(false); });
+    api<SportTournament[]>(`/sports/${sportKey}/tournaments`)
+      .then((tournaments) => { if (active) setTournamentState({ sportKey, reload: tournamentReload, status: "success", tournaments }); })
+      .catch((reason: Error) => { if (active) setTournamentState({ sportKey, reload: tournamentReload, status: "error", error: reason.message }); });
     return () => { active = false; };
   }, [sportKey, guide, tournamentReload]);
 

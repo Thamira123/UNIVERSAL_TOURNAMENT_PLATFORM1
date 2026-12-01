@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ErrorMessage, LoadingPanel } from "@/components/app-shell";
 import { api, clearAccessToken, getAccessToken, jsonBody } from "@/lib/api";
 
@@ -15,12 +15,17 @@ type OrgFilter = "All workspaces" | "Owner" | "Admin";
 const filters: OrgFilter[] = ["All workspaces", "Owner", "Admin"];
 
 export default function ProfilePage() {
+  return <Suspense fallback={<LoadingPanel />}><ProfileContent /></Suspense>;
+}
+
+function ProfileContent() {
   const router = useRouter();
+  const requestedSport = useSearchParams().get("createSport");
+  const createSport = requestedSport === "cricket" || requestedSport === "high-jump" ? requestedSport : "";
   const [data, setData] = useState<Profile | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<OrgFilter>("All workspaces");
-  const [createSport, setCreateSport] = useState("");
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [requestError, setRequestError] = useState("");
   const [requestNotice, setRequestNotice] = useState("");
@@ -30,10 +35,8 @@ export default function ProfilePage() {
   const [claimingAdmin, setClaimingAdmin] = useState(false);
 
   useEffect(() => {
-    const requestedSport = new URLSearchParams(window.location.search).get("createSport");
-    if (requestedSport === "cricket" || requestedSport === "high-jump") setCreateSport(requestedSport);
     if (!getAccessToken()) {
-      router.replace(requestedSport === "cricket" || requestedSport === "high-jump" ? `/login?createSport=${requestedSport}` : "/login");
+      router.replace(createSport ? `/login?createSport=${createSport}` : "/login");
       return;
     }
     api<Profile>("/auth/me").then((profile) => {
@@ -44,9 +47,9 @@ export default function ProfilePage() {
       setError(cause.message);
       if (!getAccessToken()) router.replace("/login");
     });
-  }, [router]);
+  }, [createSport, router]);
 
-  const organizations = data?.organizations ?? [];
+  const organizations = useMemo(() => data?.organizations ?? [], [data?.organizations]);
   const tournaments = data?.tournaments ?? [];
   const owned = organizations.filter((organization) => organization.role.toLowerCase() === "owner").length;
   const administered = organizations.filter((organization) => organization.role.toLowerCase() === "admin").length;

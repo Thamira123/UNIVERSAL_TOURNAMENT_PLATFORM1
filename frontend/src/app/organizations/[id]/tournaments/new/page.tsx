@@ -1,13 +1,22 @@
 ﻿"use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams, useParams, useRouter } from "next/navigation";
 import { AppShell, ErrorMessage, LoadingPanel } from "@/components/app-shell";
 import { api, getAccessToken, jsonBody } from "@/lib/api";
 
 export default function NewTournamentPage() {
-  const { id } = useParams<{ id: string }>(); const router = useRouter(); const [ready, setReady] = useState(false); const [error, setError] = useState(""); const [saving, setSaving] = useState(false); const [sport, setSport] = useState("");
-  useEffect(() => { const requestedSport = new URLSearchParams(window.location.search).get("sport"); const selected = requestedSport === "cricket" || requestedSport === "high-jump" ? requestedSport : ""; if (selected) setSport(selected); if (!getAccessToken()) router.replace("/login"); else void api<{ user: { role: string } }>("/auth/me").then((profile) => { if (profile.user.role === "ADMIN") setReady(true); else router.replace(selected ? `/profile?createSport=${selected}` : "/profile#requests"); }).catch(() => router.replace("/login")); }, [router]);
+  return <Suspense fallback={<AppShell title="Create a tournament" subtitle="A tournament belongs to one organization. Add events after creating it."><LoadingPanel /></AppShell>}>
+    <NewTournamentForm />
+  </Suspense>;
+}
+
+function NewTournamentForm() {
+  const { id } = useParams<{ id: string }>(); const router = useRouter(); const [ready, setReady] = useState(false); const [error, setError] = useState(""); const [saving, setSaving] = useState(false);
+  const requestedSport = useSearchParams().get("sport");
+  const selectedSport = requestedSport === "cricket" || requestedSport === "high-jump" ? requestedSport : "";
+  const sport = selectedSport;
+  useEffect(() => { if (!getAccessToken()) router.replace("/login"); else void api<{ user: { role: string } }>("/auth/me").then((profile) => { if (profile.user.role === "ADMIN") setReady(true); else router.replace(selectedSport ? `/profile?createSport=${selectedSport}` : "/profile#requests"); }).catch(() => router.replace("/login")); }, [router, selectedSport]);
   const sportName = sport === "cricket" ? "Cricket" : sport === "high-jump" ? "High Jump" : "";
   async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setError(""); setSaving(true); const values = new FormData(event.currentTarget); const payload: Record<string, FormDataEntryValue | string | undefined> = { name: values.get("name") ?? "", description: values.get("description") ?? "", startDate: values.get("startDate") ?? "", sportKey: sport || undefined, format: values.get("format")?.toString(), teamCount: values.get("teamCount")?.toString(), endDate: values.get("endDate")?.toString(), venue: values.get("venue")?.toString(), category: values.get("category")?.toString(), gender: values.get("gender")?.toString(), ageGroup: values.get("ageGroup")?.toString() }; try { const tournament = await api<{ id: string }>(`/organizations/${id}/tournaments`, { method: "POST", body: jsonBody(payload) }); router.push(`/tournaments/${tournament.id}`); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create tournament."); } finally { setSaving(false); } }
   return <AppShell title={sportName ? `Create ${sportName} ${sport === "cricket" ? "tournament" : "competition"}` : "Create a tournament"} subtitle="A tournament belongs to one organization. Add events after creating it.">{!ready ? <LoadingPanel /> : <><ErrorMessage>{error}</ErrorMessage><form className="workspace-form sport-create-form" onSubmit={submit}>

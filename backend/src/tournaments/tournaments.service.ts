@@ -1,5 +1,4 @@
 ﻿import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
 import { inputObject, textField } from "../common/input";
 import { Neo4jService } from "../neo4j/neo4j.service";
 
