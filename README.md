@@ -24,8 +24,8 @@ The profile shows organizations you administer. Organization pages show organiza
 
 Requirements: Node.js 24 (or a compatible version), npm, and a local Neo4j instance (Neo4j Desktop or Docker).
 
-1. Copy `.env.example` to `.env`. Set `NEO4J_PASSWORD` to the password for your Neo4j instance and set a unique `JWT_SECRET` with at least 32 characters. The defaults target the Neo4j Desktop instance at `neo4j://127.0.0.1:7687`, using its `ums` database.
-2. Start the `UMS` local instance in Neo4j Desktop, or run `docker compose up -d neo4j` and change `NEO4J_DATABASE` to `neo4j` for the Docker default.
+1. Copy `.env.example` to `.env`. Set `NEO4J_PASSWORD` to the password for your Neo4j instance and set a unique `JWT_SECRET` with at least 32 characters. The sample targets the default `neo4j` database used by the provided Docker Compose configuration.
+2. Start Neo4j with `docker compose up -d neo4j`. For Neo4j Desktop or another instance using a custom database name, set `NEO4J_DATABASE` to that instance's configured default database before starting the API.
 3. Install dependencies from the repository root: `npm install`.
 4. Start the API in one terminal: `npm run dev:backend`.
 5. Start the web app in another terminal: `npm run dev:frontend`.
@@ -33,13 +33,15 @@ Requirements: Node.js 24 (or a compatible version), npm, and a local Neo4j insta
 
 On startup the API creates the unique email/id constraints and seeds the Cricket and High Jump `Sport` nodes. The backend reads root `.env` when started from the workspace scripts. The frontend uses `NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:4000`.
 
+For Clerk, configure `CLERK_SECRET_KEY` in root `.env` for the API and also in `frontend/.env.local` for the Next.js server and middleware. Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` in `frontend/.env.local`. Set `CLERK_AUTHORIZED_PARTIES` in root `.env` to the comma-separated frontend origins permitted to call the API; for local development it defaults to the localhost origins.
+
 ## Backend API path
 
-All endpoints below are prefixed with `/api`. Signup and login are public; the rest require `Authorization: Bearer <token>`.
+All endpoints below are prefixed with `/api`. Sign-up and sign-in are provided by Clerk in the frontend. Protected backend endpoints require `Authorization: Bearer <Clerk session token>`.
 
 | Step | Endpoints |
 | --- | --- |
-| Account | `POST /auth/signup`, `POST /auth/login`, `GET /auth/me` |
+| Account | `GET /auth/me`, `POST /auth/claim-admin` |
 | Organization | `POST /organizations`, `GET /organizations/mine`, `GET /organizations/:id`, `POST /organizations/:id/admins` |
 | Tournament | `POST /organizations/:id/tournaments`, `GET /tournaments/:id`, `POST /tournaments/:id/admins` |
 | Sports pages | `GET /sports/:sportKey` (public event feed), `GET /sports/:sportKey/tournaments` (public sport-filtered tournament feed) |
