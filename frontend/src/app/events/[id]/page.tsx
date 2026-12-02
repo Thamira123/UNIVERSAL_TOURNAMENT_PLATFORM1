@@ -13,15 +13,41 @@ export default function EventPage() {
   const { id } = useParams<{ id: string }>(); const router = useRouter();
   const [data, setData] = useState<EventData | null>(null); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [format, setFormat] = useState("GROUP_STAGE");
 
+  const fetchEvent = useCallback(async () => {
+    const event = await api<Omit<EventData, "canManage">>(`/events/${id}`);
+    const tournament = await api<{ canManage: boolean }>(`/tournaments/${event.tournament.id}`);
+    return { ...event, canManage: tournament.canManage };
+  }, [id]);
+
+  const applyEvent = useCallback((event: EventData) => {
+    setData(event);
+    setFormat(event.event.sportKey === "high-jump" ? "QUALIFIER" : "GROUP_STAGE");
+  }, []);
+
+  const handleLoadError = useCallback((cause: unknown) => {
+    setError(cause instanceof Error ? cause.message : "Could not load event.");
+    if (!getAccessToken()) router.replace("/login");
+  }, [router]);
+
   const load = useCallback(async () => {
     try {
-      const event = await api<Omit<EventData, "canManage">>(`/events/${id}`);
-      const tournament = await api<{ canManage: boolean }>(`/tournaments/${event.tournament.id}`);
-      setData({ ...event, canManage: tournament.canManage });
-      setFormat(event.event.sportKey === "high-jump" ? "QUALIFIER" : "GROUP_STAGE");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load event."); if (!getAccessToken()) router.replace("/login"); }
-  }, [id, router]);
-  useEffect(() => { if (!getAccessToken()) router.replace("/login"); else void load(); }, [load, router]);
+      applyEvent(await fetchEvent());
+    } catch (cause) {
+      handleLoadError(cause);
+    }
+  }, [applyEvent, fetchEvent, handleLoadError]);
+
+  useEffect(() => {
+    if (!getAccessToken()) {
+      router.replace("/login");
+      return;
+    }
+    let active = true;
+    void fetchEvent()
+      .then((event) => { if (active) applyEvent(event); })
+      .catch((cause: unknown) => { if (active) handleLoadError(cause); });
+    return () => { active = false; };
+  }, [applyEvent, fetchEvent, handleLoadError, router]);
 
   async function addStage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); const form = event.currentTarget; const values = new FormData(form);
