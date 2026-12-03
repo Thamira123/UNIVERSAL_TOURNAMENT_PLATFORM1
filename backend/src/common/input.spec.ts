@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   inputObject,
   textField,
+  optionalText,
 } from './input';
 
 describe('Input Validation Functions', () => {
@@ -32,4 +33,10 @@ it('should reject non-string values', () => {
 it('should reject text exceeding maximum length', () => {
   expect(() => textField({ name: 'A'.repeat(121) }, 'name'))
     .toThrow(BadRequestException);
+});
+
+describe('optionalText', () => {
+  it('should return trimmed text', () => {
+    expect(optionalText({ name: ' Test ' }, 'name')).toBe('Test');
+  });
 });
