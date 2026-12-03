@@ -60,3 +60,8 @@ it('should return undefined when optional field is undefined', () => {
 it('should return trimmed text for optional field', () => {
   expect(optionalText({ name: '  John  ' }, 'name')).toBe('John');
 });
+
+it('should reject non-string values in optionalText', () => {
+  expect(() => optionalText({ name: 123 }, 'name'))
+    .toThrow(BadRequestException);
+});
