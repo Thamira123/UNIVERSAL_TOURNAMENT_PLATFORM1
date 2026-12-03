@@ -2,6 +2,7 @@
 .next/
 dist/
 coverage/
+*.log
 .env
 .env.*
 !.env.example
@@ -9,3 +10,6 @@ npm-debug.log*
 backend-dev.log
 backend-error.log
 .DS_Store
+!.env.local.example
+
+*-clerk-*.log
