@@ -40,3 +40,7 @@ describe('optionalText', () => {
     expect(optionalText({ name: ' Test ' }, 'name')).toBe('Test');
   });
 });
+
+it('should return empty string when optional field is missing', () => {
+  expect(optionalText({}, 'name')).toBe('');
+});
