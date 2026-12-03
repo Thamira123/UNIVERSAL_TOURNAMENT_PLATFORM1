@@ -3,6 +3,7 @@ import {
   inputObject,
   textField,
   optionalText,
+  positiveInteger,
 } from './input';
 
 describe('Input Validation Functions', () => {
@@ -64,4 +65,8 @@ it('should return trimmed text for optional field', () => {
 it('should reject non-string values in optionalText', () => {
   expect(() => optionalText({ name: 123 }, 'name'))
     .toThrow(BadRequestException);
+});
+
+it('should return a valid positive integer', () => {
+  expect(positiveInteger({ age: 25 }, 'age')).toBe(25);
 });
