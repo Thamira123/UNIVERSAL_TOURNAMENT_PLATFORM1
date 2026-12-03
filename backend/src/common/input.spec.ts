@@ -75,3 +75,9 @@ it('should reject zero as a positive integer', () => {
   expect(() => positiveInteger({ age: 0 }, 'age'))
     .toThrow(BadRequestException);
 });
+
+
+it('should reject negative numbers as a positive integer', () => {
+  expect(() => positiveInteger({ age: -5 }, 'age'))
+    .toThrow(BadRequestException);
+});
