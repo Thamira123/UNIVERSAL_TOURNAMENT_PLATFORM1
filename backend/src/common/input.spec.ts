@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
-import { inputObject } from './input';
+import {
+  inputObject,
+  textField,
+} from './input';
 
 describe('Input Validation Functions', () => {
   describe('inputObject', () => {
@@ -16,4 +19,8 @@ it('should reject null', () => {
 
 it('should reject arrays', () => {
   expect(() => inputObject([])).toThrow(BadRequestException);
+});
+
+it('should return trimmed text', () => {
+  expect(textField({ name: ' Test ' }, 'name')).toBe('Test');
 });
