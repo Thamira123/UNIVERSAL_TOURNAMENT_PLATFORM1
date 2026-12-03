@@ -56,3 +56,7 @@ it('should return empty string when optional field is an empty string', () => {
 it('should return undefined when optional field is undefined', () => {
   expect(optionalText({ name: undefined }, 'name')).toBe('');
 });
+
+it('should return trimmed text for optional field', () => {
+  expect(optionalText({ name: '  John  ' }, 'name')).toBe('John');
+});
