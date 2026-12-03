@@ -70,3 +70,8 @@ it('should reject non-string values in optionalText', () => {
 it('should return a valid positive integer', () => {
   expect(positiveInteger({ age: 25 }, 'age')).toBe(25);
 });
+
+it('should reject zero as a positive integer', () => {
+  expect(() => positiveInteger({ age: 0 }, 'age'))
+    .toThrow(BadRequestException);
+});
