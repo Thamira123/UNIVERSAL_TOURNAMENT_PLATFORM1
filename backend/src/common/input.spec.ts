@@ -24,3 +24,7 @@ it('should reject arrays', () => {
 it('should return trimmed text', () => {
   expect(textField({ name: ' Test ' }, 'name')).toBe('Test');
 });
+
+it('should reject non-string values', () => {
+  expect(() => textField({ name: 123 }, 'name')).toThrow(BadRequestException);
+});
