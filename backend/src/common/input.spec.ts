@@ -13,3 +13,7 @@ describe('Input Validation Functions', () => {
 it('should reject null', () => {
   expect(() => inputObject(null)).toThrow(BadRequestException);
 });
+
+it('should reject arrays', () => {
+  expect(() => inputObject([])).toThrow(BadRequestException);
+});
