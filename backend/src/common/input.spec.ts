@@ -44,3 +44,7 @@ describe('optionalText', () => {
 it('should return empty string when optional field is missing', () => {
   expect(optionalText({}, 'name')).toBe('');
 });
+
+it('should return undefined when optional field is null', () => {
+  expect(optionalText({ name: null }, 'name')).toBe('');
+});
