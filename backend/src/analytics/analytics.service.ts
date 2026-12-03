@@ -44,8 +44,8 @@ export class AnalyticsService {
       MATCH (country:OlympicCountry)
       RETURN country { .code, .name, .gold, .silver, .bronze, .total } AS country
       ORDER BY country.gold DESC, country.silver DESC, country.bronze DESC, country.name ASC
-      LIMIT $limit
-    `, { limit: boundedLimit });
+      LIMIT ${boundedLimit}
+    `);
     return result.records.map((record, index) => {
       const country = record.get("country") as Record<string, unknown>;
       return {
