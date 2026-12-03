@@ -28,3 +28,8 @@ it('should return trimmed text', () => {
 it('should reject non-string values', () => {
   expect(() => textField({ name: 123 }, 'name')).toThrow(BadRequestException);
 });
+
+it('should reject text exceeding maximum length', () => {
+  expect(() => textField({ name: 'A'.repeat(121) }, 'name'))
+    .toThrow(BadRequestException);
+});
