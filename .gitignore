@@ -32,3 +32,7 @@ backend-dev.log
 backend-error.log
 .DS_Store
 *.pem
+backend-clerk-dev.log
+backend-clerk-error.log
+frontend-clerk-dev.log
+frontend-clerk-error.log
